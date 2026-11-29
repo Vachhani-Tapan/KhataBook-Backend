@@ -82,10 +82,53 @@ exports.login = async (req, res) => {
     res.json({
       message: 'Login successful',
       token: createToken(user._id),
-      user: { id: user._id, name: user.name, email: user.email, phone: user.phone, role: user.role },
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        businessName: user.businessName || 'My Business',
+        businessAddress: user.businessAddress || '',
+      },
     });
   } catch (error) {
     console.error('Login error:', error.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// GET USER PROFILE
+exports.getProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ user });
+  } catch (error) {
+    console.error('Get profile error:', error.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// UPDATE USER PROFILE
+exports.updateProfile = async (req, res) => {
+  try {
+    const allowed = [
+      'name', 'phone', 'businessName', 'businessAddress',
+      'businessCategory', 'businessType', 'profilePhoto',
+      'smsSenderType', 'simCard',
+    ];
+    const update = {};
+    for (const key of allowed) {
+      if (req.body[key] !== undefined) {
+        update[key] = typeof req.body[key] === 'string' ? req.body[key].trim() : req.body[key];
+      }
+    }
+
+    const user = await User.findByIdAndUpdate(req.user._id, update, { new: true }).select('-password');
+    res.json({ message: 'Profile updated', user });
+  } catch (error) {
+    console.error('Update profile error:', error.message);
     res.status(500).json({ message: 'Server error' });
   }
 };

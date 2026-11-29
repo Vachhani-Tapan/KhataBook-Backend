@@ -1,5 +1,6 @@
 const Item = require('../models/item');
 const StockLog = require('../models/StockLog');
+const Bill = require('../models/Bill');
 
 exports.stockSummary = async (req, res) => {
   try {
@@ -78,6 +79,59 @@ exports.stockSummary = async (req, res) => {
     });
   } catch (error) {
     console.error('Stock summary error:', error.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+exports.profitLoss = async (req, res) => {
+  try {
+    const start = new Date(req.query.start);
+    const end = new Date(req.query.end);
+
+    if (isNaN(start) || isNaN(end) || start >= end) {
+      return res.status(400).json({ message: 'Valid start and end dates are required' });
+    }
+
+    const grouped = await Bill.aggregate([
+      {
+        $match: {
+          owner: req.user._id,
+          type: 'sale',
+          isDeleted: false,
+          date: { $gte: start, $lt: end },
+        },
+      },
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: '$items.item',
+          name: { $first: '$items.name' },
+          qty: { $sum: '$items.quantity' },
+          sales: { $sum: '$items.total' },
+          cost: { $sum: { $multiply: ['$items.costPrice', '$items.quantity'] } },
+        },
+      },
+      { $sort: { name: 1 } },
+    ]);
+
+    const rows = grouped.map((g) => ({
+      _id: g._id,
+      name: g.name,
+      qty: g.qty,
+      sales: g.sales,                      // paise
+      profit: Math.round(g.sales - g.cost) // paise
+    }));
+
+    res.json({
+      start,
+      end,
+      totalSales: rows.reduce((s, r) => s + r.sales, 0),
+      totalProfit: rows.reduce((s, r) => s + r.profit, 0),
+      totalQty: rows.reduce((s, r) => s + r.qty, 0),
+      rows,
+    });
+  } catch (error) {
+    console.error('Profit loss error:', error.message);
     res.status(500).json({ message: 'Server error' });
   }
 };

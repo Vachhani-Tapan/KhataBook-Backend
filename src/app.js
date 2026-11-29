@@ -5,6 +5,8 @@ const itemRoutes = require('./routes/itemRoutes')
 const uploadRoutes = require('./routes/uploadRoutes')
 const reportRoutes = require('./routes/reportRoutes');
 const partyRoutes = require('./routes/partyRoutes');
+const billRoutes = require('./routes/billRoutes');
+const expenseRoutes = require('./routes/expenseRoutes');
 const path = require('path')
 
 const app = express();
@@ -22,6 +24,8 @@ app.use('/api/upload' , uploadRoutes);
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.use('/api/reports', reportRoutes);
 app.use('/api/parties', partyRoutes);
+app.use('/api/bills', billRoutes);
+app.use('/api/expenses', expenseRoutes);
 
 app.use((err, req, res, next) => {
   console.error('Request error:', err.message);
