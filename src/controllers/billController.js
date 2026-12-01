@@ -224,21 +224,37 @@ exports.getReminder = async (req, res) => {
 
     const owner = req.user;
     const storeName = owner.businessName || 'My Business';
+    const partyName = bill.party ? bill.party.name : 'Customer';
     const due = Math.max(0, bill.total - bill.paid);
     const balance = bill.party ? bill.party.balance : due;
     const dueInRupees = Math.round(due / 100);
     const balanceInRupees = Math.round(balance / 100);
     const dateFormatted = new Date(bill.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 
-    const message = `Hi, Entry added for Rs -${dueInRupees} on ${dateFormatted}.\nTotal dues : Rs +${balanceInRupees}.\nCheck history: https://khatabook.com/t/${bill._id.toString().slice(-6)}\nThank you\n${storeName}`;
+    const defaultTemplate = `Hi, Entry added for Rs -{amount} on {date}.\nTotal dues : Rs +{balance}.\nThank you\n{businessName}`;
+    const template = (owner.smsTemplate && owner.smsTemplate.trim()) ? owner.smsTemplate : defaultTemplate;
+    let message = template
+      .replace(/\{amount\}/g, String(dueInRupees))
+      .replace(/\{balance\}/g, String(balanceInRupees))
+      .replace(/\{date\}/g, dateFormatted)
+      .replace(/\{businessName\}/g, storeName)
+      .replace(/\{partyName\}/g, partyName);
+
+    let qrUrl = '';
+    if (owner.paymentQrCode) {
+      qrUrl = owner.paymentQrCode.startsWith('http')
+        ? owner.paymentQrCode
+        : `${req.protocol}://${req.get('host')}${owner.paymentQrCode}`;
+    }
 
     res.json({
       phone: bill.party ? bill.party.phone : '',
-      partyName: bill.party ? bill.party.name : 'Customer',
+      partyName,
       due: due / 100,
       balance: balance / 100,
       message,
       storeName,
+      qrUrl,
     });
   } catch (error) {
     console.error('Get reminder error:', error.message);

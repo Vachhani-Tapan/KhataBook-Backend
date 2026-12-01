@@ -38,13 +38,21 @@ exports.register = async (req, res) => {
       phone,
       password: hashedPassword,
       role: 'owner',
+      businessName: shopName || 'My Business',
     });
 
     // 6. Send the response (never the password)
     res.status(201).json({
       message: 'Registration successful',
       token: createToken(user._id),
-      user: { id: user._id, name: user.name, email: user.email, phone: user.phone, role: user.role },
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        businessName: user.businessName,
+      },
     });
   } catch (error) {
     console.error('Register error:', error.message);
@@ -116,7 +124,7 @@ exports.updateProfile = async (req, res) => {
     const allowed = [
       'name', 'phone', 'businessName', 'businessAddress',
       'businessCategory', 'businessType', 'profilePhoto',
-      'smsSenderType', 'simCard',
+      'smsSenderType', 'simCard', 'smsTemplate', 'paymentQrCode',
     ];
     const update = {};
     for (const key of allowed) {

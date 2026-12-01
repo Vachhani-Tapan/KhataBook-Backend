@@ -21,6 +21,8 @@ const userSchema = new mongoose.Schema(
     profilePhoto: { type: String, default: '' },
     smsSenderType: { type: String, enum: ['my_number', 'khatabook_sms'], default: 'my_number' },
     simCard: { type: String, default: 'Default' },
+    smsTemplate: { type: String, default: '' },
+    paymentQrCode: { type: String, default: '' },
     shop: { type: mongoose.Schema.Types.ObjectId, ref: 'Shop' },
     isActive: { type: Boolean, default: true },
   },
